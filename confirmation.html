@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventify | Booking Confirmation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">EVENT<span>IFY</span></a>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="events.html">Events</a>
+    </nav>
+</header>
+
+<main class="confirmation-container">
+
+    <div class="confirmation-card">
+
+        <div class="success-icon">&#10003;</div>
+
+        <span class="eyebrow">EVENTIFY TICKETING</span>
+
+        <h1>Booking Confirmed!</h1>
+
+        <p>Your reservation was saved on this device.</p>
+
+        <div class="reference-box">
+            <div class="reference-code">
+                <span>BOOKING REFERENCE</span>
+                <h2 id="reference">Loading...</h2>
+            </div>
+            <div class="ticket-qr">
+                <div id="booking-qr" role="img" aria-label="QR code for this booking reference"></div>
+                <span>SCAN TO VIEW REFERENCE</span>
+            </div>
+        </div>
+
+        <div class="ticket-details">
+
+            <h2>Event Details</h2>
+
+            <p>Event Name:
+                <strong id="confirm-event"></strong>
+            </p>
+
+            <p>Event Date:
+                <strong id="confirm-date"></strong>
+            </p>
+
+            <p>Venue:
+                <strong id="confirm-venue"></strong>
+            </p>
+
+            <p>Ticket Quantity:
+                <strong id="confirm-quantity"></strong>
+            </p>
+
+            <p>Ticket Price:
+                <strong id="confirm-price"></strong>
+            </p>
+
+            <p class="total-box">
+                Total Amount:
+                <strong id="confirm-total"></strong>
+            </p>
+
+            <hr>
+
+            <h2>Customer Details</h2>
+
+            <p>Full Name:
+                <strong id="confirm-name"></strong>
+            </p>
+
+            <p>Email Address:
+                <strong id="confirm-email"></strong>
+            </p>
+
+            <p>Phone Number:
+                <strong id="confirm-phone"></strong>
+            </p>
+
+        </div>
+
+        <div class="confirmation-actions">
+            <button class="btn" onclick="window.print()">
+                Print Ticket
+            </button>
+
+            <a href="events.html" class="btn secondary-btn">
+                Browse More Events
+            </a>
+        </div>
+
+    </div>
+
+</main>
+
+<footer>
+    <p>&copy; 2026 Eventify. All Rights Reserved.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

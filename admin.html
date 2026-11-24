@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventify | Admin Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">EVENT<span>IFY</span></a>
+    <nav>
+        <a href="index.html">Website</a>
+        <a href="events.html">Events</a>
+        <a href="admin.html">Dashboard</a>
+        <button type="button" class="nav-link-button" id="admin-logout">Log out</button>
+    </nav>
+</header>
+
+<main class="section">
+
+    <div class="section-heading">
+        <span class="eyebrow">ADMINISTRATION</span>
+        <h1>Admin Dashboard</h1>
+        <p>Manage your events and bookings. Data is stored locally in this browser.</p>
+    </div>
+
+    <div class="features">
+
+        <div class="feature-card">
+            <div class="feature-icon">
+                <span id="total-events">0</span>
+            </div>
+            <h3>Total Events</h3>
+            <p>Events available on Eventify</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">
+                <span id="total-bookings">0</span>
+            </div>
+            <h3>Total Bookings</h3>
+            <p>Recorded customer bookings</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">
+                <span id="total-tickets">0</span>
+            </div>
+            <h3>Tickets Sold</h3>
+            <p>Total tickets booked</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">
+                <span id="total-revenue">KSh 0</span>
+            </div>
+            <h3>Total Revenue</h3>
+            <p>Recorded booking value</p>
+        </div>
+
+    </div>
+
+    <section class="booking-form" style="margin-top:35px;">
+
+        <h2>Event Management</h2>
+
+        <form id="admin-event-form">
+
+            <input type="hidden" id="edit-event-id">
+
+            <label for="admin-event-name">Event Name</label>
+            <input type="text" id="admin-event-name" required>
+
+            <label for="admin-event-date">Event Date</label>
+            <input type="date" id="admin-event-date" required>
+
+            <label for="admin-event-venue">Venue</label>
+            <input type="text" id="admin-event-venue" required>
+
+            <label for="admin-event-price">Ticket Price (KSh)</label>
+            <input type="number" id="admin-event-price" min="1" required>
+
+            <label for="admin-event-image">Image Filename</label>
+            <input type="text" id="admin-event-image"
+                   placeholder="concert.jpg" required>
+
+            <label for="admin-event-description">Description</label>
+            <input type="text" id="admin-event-description" required>
+
+            <button type="submit" class="btn full-button"
+                    id="admin-save-button">
+                Add Event
+            </button>
+
+        </form>
+
+    </section>
+
+    <section class="booking-form" style="margin-top:35px;">
+
+        <h2>Available Events</h2>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Date</th>
+                        <th>Venue</th>
+                        <th>Price</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="admin-event-list"></tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <section class="booking-form" style="margin-top:35px;">
+
+        <h2>Customer Bookings</h2>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Customer</th>
+                        <th>Event</th>
+                        <th>Tickets</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+
+                <tbody id="admin-booking-list"></tbody>
+            </table>
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    <p>&copy; 2026 Eventify. All Rights Reserved.</p>
+</footer>
+
+<script src="script.js"></script>
+
+</body>
+</html>

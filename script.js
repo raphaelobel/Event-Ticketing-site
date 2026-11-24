@@ -12,7 +12,9 @@ const defaultEvents = [
         venue: "Nairobi Arena",
         price: 1500,
         image: "images/concert.jpg",
-        description: "Enjoy an unforgettable live music experience."
+        description: "Enjoy an unforgettable live music experience.",
+        category: "Music",
+        capacity: 500
     },
     {
         id: 2,
@@ -21,7 +23,9 @@ const defaultEvents = [
         venue: "KICC Nairobi",
         price: 2500,
         image: "images/confrence.jpg",
-        description: "Connect, learn and grow with professionals."
+        description: "Connect, learn and grow with professionals.",
+        category: "Conference",
+        capacity: 300
     },
     {
         id: 3,
@@ -30,7 +34,9 @@ const defaultEvents = [
         venue: "Uhuru Gardens",
         price: 1000,
         image: "images/festival.jpg",
-        description: "Celebrate culture, food and entertainment."
+        description: "Celebrate culture, food and entertainment.",
+        category: "Festival",
+        capacity: 1000
     },
     {
         id: 4,
@@ -39,7 +45,9 @@ const defaultEvents = [
         venue: "Nairobi Serena Hotel",
         price: 5000,
         image: "images/gala.jpg",
-        description: "Experience an elegant evening of celebration."
+        description: "Experience an elegant evening of celebration.",
+        category: "Dining",
+        capacity: 200
     },
     {
         id: 5,
@@ -48,7 +56,9 @@ const defaultEvents = [
         venue: "Dedan Kimathi University",
         price: 1200,
         image: "images/worshop.jpg",
-        description: "Learn technology and develop new skills."
+        description: "Learn technology and develop new skills.",
+        category: "Workshop",
+        capacity: 150
     },
     {
         id: 6,
@@ -57,11 +67,21 @@ const defaultEvents = [
         venue: "Nyayo Stadium",
         price: 800,
         image: "images/sports.jpg",
-        description: "Enjoy an exciting sporting experience."
+        description: "Enjoy an exciting sporting experience.",
+        category: "Sports",
+        capacity: 2000
     }
 ];
 const storedEvents = localStorage.getItem("eventifyEvents");
 let events = storedEvents ? JSON.parse(storedEvents) : defaultEvents;
+
+events = events.map((event, index) => ({
+    ...event,
+    category: event.category || "Other",
+    capacity: Number(event.capacity || 500),
+    description: event.description || "Join us for this upcoming experience.",
+    id: Number(event.id || index + 1)
+}));
 
 if (!localStorage.getItem("eventifyEvents")) {
     localStorage.setItem("eventifyEvents", JSON.stringify(defaultEvents));
@@ -89,6 +109,19 @@ function getEventById(id) {
     return events.find(event => event.id === Number(id));
 }
 
+function getBookings() {
+    return JSON.parse(localStorage.getItem("eventifyBookings") || "[]");
+}
+
+function getSoldTicketCount(eventId) {
+    return getBookings().reduce((total, booking) => {
+        if (Number(booking.eventId) !== Number(eventId) || booking.status === "Cancelled") {
+            return total;
+        }
+        return total + Number(booking.quantity || 0);
+    }, 0);
+}
+
 
 // 3. DISPLAY EVENTS
 
@@ -97,13 +130,38 @@ const eventsContainer =
 
 if (eventsContainer) {
     const eventSearch = document.getElementById("event-search");
+    const categoryFilter = document.getElementById("event-category-filter");
+    const dateFilter = document.getElementById("event-date-filter");
+
+    if (categoryFilter) {
+        [...new Set(events.map(event => event.category))].sort().forEach(category => {
+            const option = document.createElement("option");
+            option.value = category;
+            option.textContent = category;
+            categoryFilter.appendChild(option);
+        });
+    }
 
     function renderEvents(searchTerm) {
         const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
-        const matchingEvents = events.filter(event =>
-            [event.name, event.venue, event.description]
-                .some(value => String(value || "").toLocaleLowerCase().includes(normalizedSearch))
-        );
+        const selectedCategory = categoryFilter ? categoryFilter.value : "";
+        const selectedDate = dateFilter ? dateFilter.value : "";
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const matchingEvents = events.filter(event => {
+            const matchesSearch = [event.name, event.venue, event.description, event.category]
+                .some(value => String(value || "").toLocaleLowerCase().includes(normalizedSearch));
+            const matchesCategory = !selectedCategory || event.category === selectedCategory;
+            const eventDate = new Date(event.date + "T00:00:00");
+            const matchesDate =
+                !selectedDate ||
+                (selectedDate === "upcoming" && eventDate >= today) ||
+                (selectedDate === "month" &&
+                    eventDate.getMonth() === today.getMonth() &&
+                    eventDate.getFullYear() === today.getFullYear());
+            return matchesSearch && matchesCategory && matchesDate;
+        });
 
         eventsContainer.replaceChildren();
 
@@ -146,9 +204,17 @@ if (eventsContainer) {
             const price = document.createElement("h4");
             price.textContent = formatMoney(event.price);
 
+            const sold = getSoldTicketCount(event.id);
+            const remaining = Math.max(0, Number(event.capacity) - sold);
+            const availability = document.createElement("p");
+            availability.textContent = remaining > 0
+                ? event.category + " - " + remaining + " tickets remaining"
+                : "Sold out";
+
             const button = document.createElement("button");
             button.className = "btn";
-            button.textContent = "Book Tickets";
+            button.textContent = remaining > 0 ? "Book Tickets" : "Sold Out";
+            button.disabled = remaining === 0;
 
             button.addEventListener("click", function () {
                 localStorage.setItem("selectedEventId", event.id);
@@ -161,6 +227,7 @@ if (eventsContainer) {
                 date,
                 venue,
                 price,
+                availability,
                 button
             );
 
@@ -172,6 +239,12 @@ if (eventsContainer) {
     renderEvents("");
     if (eventSearch) {
         eventSearch.addEventListener("input", () => renderEvents(eventSearch.value));
+    }
+    if (categoryFilter) {
+        categoryFilter.addEventListener("change", () => renderEvents(eventSearch ? eventSearch.value : ""));
+    }
+    if (dateFilter) {
+        dateFilter.addEventListener("change", () => renderEvents(eventSearch ? eventSearch.value : ""));
     }
 }
 
@@ -203,6 +276,10 @@ if (bookingForm) {
 
     const totalPriceDisplay =
         document.getElementById("total-price");
+    const ticketTypeInput =
+        document.getElementById("ticket-type");
+    const availabilityMessage =
+        document.getElementById("availability-message");
 
 
     // Load available events into dropdown
@@ -239,6 +316,7 @@ if (bookingForm) {
 
         const quantity =
             Number(quantityInput.value);
+        const ticketType = ticketTypeInput ? ticketTypeInput.value : "Standard";
 
         if (!selectedEvent) {
 
@@ -256,17 +334,26 @@ if (bookingForm) {
         eventDateDisplay.textContent = formatDate(selectedEvent.date);
         eventVenueDisplay.textContent = selectedEvent.venue;
 
-        ticketPriceDisplay.textContent =
-            formatMoney(selectedEvent.price);
+        const unitPrice = selectedEvent.price * (ticketType === "VIP" ? 2 : 1);
+        const sold = getSoldTicketCount(selectedEvent.id);
+        const remaining = Math.max(0, Number(selectedEvent.capacity) - sold);
+
+        ticketPriceDisplay.textContent = formatMoney(unitPrice);
+        quantityInput.max = Math.min(10, remaining);
+        if (availabilityMessage) {
+            availabilityMessage.textContent = remaining
+                ? remaining + " tickets available"
+                : "This event is sold out";
+        }
 
         if (
             Number.isInteger(quantity) &&
             quantity >= 1 &&
-            quantity <= 10
+            quantity <= Number(quantityInput.max)
         ) {
 
             totalPriceDisplay.textContent =
-                formatMoney(selectedEvent.price * quantity);
+                formatMoney(unitPrice * quantity);
 
         } else {
 
@@ -286,6 +373,9 @@ if (bookingForm) {
         "input",
         updateBookingDetails
     );
+    if (ticketTypeInput) {
+        ticketTypeInput.addEventListener("change", updateBookingDetails);
+    }
 
     updateBookingDetails();
 
@@ -310,6 +400,10 @@ if (bookingForm) {
 
         const customerPhone =
             document.getElementById("customer-phone").value.trim();
+        const ticketType =
+            document.getElementById("ticket-type").value;
+        const paymentMethod =
+            document.getElementById("payment-method").value;
 
 
         if (!selectedEvent) {
@@ -326,13 +420,20 @@ if (bookingForm) {
             return;
         }
 
+        const remaining =
+            Number(selectedEvent.capacity) - getSoldTicketCount(selectedEvent.id);
+        if (quantity > remaining) {
+            alert("Only " + remaining + " tickets remain for this event.");
+            return;
+        }
+
         if (!customerName || !customerEmail || !customerPhone) {
             alert("Please complete all customer details.");
             return;
         }
 
         const total =
-            selectedEvent.price * quantity;
+            selectedEvent.price * (ticketType === "VIP" ? 2 : 1) * quantity;
 
 
         // Generate booking reference
@@ -353,6 +454,9 @@ if (bookingForm) {
             eventVenue: selectedEvent.venue,
 
             ticketPrice: selectedEvent.price,
+            ticketType: ticketType,
+            paymentMethod: paymentMethod,
+            status: "Confirmed",
             quantity: quantity,
             total: total,
 
@@ -473,6 +577,35 @@ if (confirmationReference) {
 
         document.getElementById("confirm-phone").textContent =
             booking.customerPhone;
+        document.getElementById("confirm-ticket-type").textContent =
+            booking.ticketType || "Standard";
+        document.getElementById("confirm-payment-method").textContent =
+            booking.paymentMethod || "M-Pesa";
+        document.getElementById("confirm-status").textContent =
+            booking.status || "Confirmed";
+
+        const cancelButton = document.getElementById("cancel-booking");
+        if (booking.status === "Cancelled" && cancelButton) {
+            cancelButton.disabled = true;
+            cancelButton.textContent = "Booking Cancelled";
+        } else if (cancelButton) {
+            cancelButton.addEventListener("click", function () {
+                if (!confirm("Cancel this booking and release the tickets?")) return;
+                const bookings = getBookings();
+                const updated = bookings.map(item =>
+                    item.reference === booking.reference
+                        ? { ...item, status: "Cancelled" }
+                        : item
+                );
+                localStorage.setItem("eventifyBookings", JSON.stringify(updated));
+                booking.status = "Cancelled";
+                localStorage.setItem("eventifyBooking", JSON.stringify(booking));
+                document.getElementById("confirm-status").textContent = "Cancelled";
+                cancelButton.disabled = true;
+                cancelButton.textContent = "Booking Cancelled";
+                alert("Your booking was cancelled.");
+            });
+        }
 
     }
 
@@ -499,11 +632,17 @@ function renderAdminDashboard() {
     if (totalBookings) totalBookings.textContent = bookings.length;
 
     const tickets = bookings.reduce(
-        (sum, booking) => sum + Number(booking.quantity || 0), 0
+        (sum, booking) => booking.status === "Cancelled"
+            ? sum
+            : sum + Number(booking.quantity || 0),
+        0
     );
 
     const revenue = bookings.reduce(
-        (sum, booking) => sum + Number(booking.total || 0), 0
+        (sum, booking) => booking.status === "Cancelled"
+            ? sum
+            : sum + Number(booking.total || 0),
+        0
     );
 
     if (totalTickets) totalTickets.textContent = tickets;
@@ -522,7 +661,9 @@ function renderAdminDashboard() {
                 event.name,
                 event.date,
                 event.venue,
-                "KSh " + Number(event.price).toLocaleString()
+                "KSh " + Number(event.price).toLocaleString(),
+                event.category || "Other",
+                event.capacity || 0
             ];
 
             values.forEach(value => {
@@ -563,7 +704,8 @@ function renderAdminDashboard() {
                 booking.name || booking.customerName || "—",
                 booking.eventName || booking.event || "—",
                 booking.quantity || 0,
-                "KSh " + Number(booking.total || 0).toLocaleString()
+                "KSh " + Number(booking.total || 0).toLocaleString(),
+                booking.status || "Confirmed"
             ];
 
             values.forEach(value => {
@@ -571,6 +713,25 @@ function renderAdminDashboard() {
                 cell.textContent = value;
                 row.appendChild(cell);
             });
+
+            const actions = document.createElement("td");
+            const cancelButton = document.createElement("button");
+            cancelButton.textContent = booking.status === "Cancelled" ? "Cancelled" : "Cancel";
+            cancelButton.className = "delete-btn";
+            cancelButton.disabled = booking.status === "Cancelled";
+            cancelButton.dataset.reference = booking.reference;
+            cancelButton.addEventListener("click", function () {
+                if (!confirm("Cancel booking " + booking.reference + "?")) return;
+                const allBookings = getBookings();
+                localStorage.setItem("eventifyBookings", JSON.stringify(
+                    allBookings.map(item => item.reference === booking.reference
+                        ? { ...item, status: "Cancelled" }
+                        : item)
+                ));
+                renderAdminDashboard();
+            });
+            actions.appendChild(cancelButton);
+            row.appendChild(actions);
 
             bookingList.appendChild(row);
         });
@@ -604,7 +765,9 @@ if (adminForm) {
             image: normalizeEventImage(
                 document.getElementById("admin-event-image").value.trim()
             ),
-            description: document.getElementById("admin-event-description").value.trim()
+            description: document.getElementById("admin-event-description").value.trim(),
+            category: document.getElementById("admin-event-category").value.trim(),
+            capacity: Number(document.getElementById("admin-event-capacity").value)
         };
 
         if (editId) {
@@ -619,7 +782,7 @@ if (adminForm) {
 
         adminForm.reset();
         document.getElementById("edit-event-id").value = "";
-        document.getElementById("admin-save-button").textContent = "Save Event";
+        document.getElementById("admin-save-button").textContent = "Add Event";
 
         renderAdminDashboard();
 
@@ -654,6 +817,10 @@ if (eventTable) {
             document.getElementById("admin-event-image").value = selectedEvent.image || "";
             document.getElementById("admin-event-description").value =
                 selectedEvent.description || "";
+            document.getElementById("admin-event-category").value =
+                selectedEvent.category || "Other";
+            document.getElementById("admin-event-capacity").value =
+                selectedEvent.capacity || 500;
 
             document.getElementById("admin-save-button").textContent = "Update Event";
 

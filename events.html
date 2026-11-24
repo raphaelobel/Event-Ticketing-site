@@ -24,8 +24,18 @@
     </div>
 
     <div class="event-search">
-        <label for="event-search">Search events</label>
-        <input id="event-search" type="search" placeholder="Search by event, venue or description">
+        <label for="event-search">Search and filter events</label>
+        <div class="event-filter-row">
+            <input id="event-search" type="search" placeholder="Search by event, venue or description">
+            <select id="event-category-filter" aria-label="Filter by category">
+                <option value="">All categories</option>
+            </select>
+            <select id="event-date-filter" aria-label="Filter by date">
+                <option value="">Any date</option>
+                <option value="month">This month</option>
+                <option value="upcoming">Upcoming only</option>
+            </select>
+        </div>
     </div>
 
     <div id="events-container" class="event-grid">

@@ -1,0 +1,28 @@
+{
+  "name": "event-ticketing-system",
+  "version": "1.0.0",
+  "description": "A site that lists upcoming events and lets users buy tickets",
+  "main": "script.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raphaelobel/event-Ticketing-site.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/raphaelobel/event-Ticketing-site/issues"
+  },
+  "homepage": "https://github.com/raphaelobel/event-Ticketing-site#readme",
+  "dependencies": {
+    "axios": "^1.22.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}

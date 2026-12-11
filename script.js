@@ -1,896 +1,1085 @@
-// =====================================
-// EVENTIFY - MAIN JAVASCRIPT
-// =====================================
 
-// 1. EVENT DATABASE
 
-const defaultEvents = [
-    {
-        id: 1,
-        name: "Live Music Concert",
-        date: "2026-12-12",
-        venue: "Nairobi Arena",
-        price: 1500,
-        image: "images/concert.jpg",
-        description: "Enjoy an unforgettable live music experience.",
-        category: "Music",
-        capacity: 500
-    },
-    {
-        id: 2,
-        name: "Business Conference",
-        date: "2026-12-18",
-        venue: "KICC Nairobi",
-        price: 2500,
-        image: "images/confrence.jpg",
-        description: "Connect, learn and grow with professionals.",
-        category: "Conference",
-        capacity: 300
-    },
-    {
-        id: 3,
-        name: "Cultural Festival",
-        date: "2026-12-20",
-        venue: "Uhuru Gardens",
-        price: 1000,
-        image: "images/festival.jpg",
-        description: "Celebrate culture, food and entertainment.",
-        category: "Festival",
-        capacity: 1000
-    },
-    {
-        id: 4,
-        name: "Grand Gala Dinner",
-        date: "2026-12-24",
-        venue: "Nairobi Serena Hotel",
-        price: 5000,
-        image: "images/gala.jpg",
-        description: "Experience an elegant evening of celebration.",
-        category: "Dining",
-        capacity: 200
-    },
-    {
-        id: 5,
-        name: "Technology Workshop",
-        date: "2026-12-27",
-        venue: "Dedan Kimathi University",
-        price: 1200,
-        image: "images/worshop.jpg",
-        description: "Learn technology and develop new skills.",
-        category: "Workshop",
-        capacity: 150
-    },
-    {
-        id: 6,
-        name: "Football Tournament",
-        date: "2026-12-30",
-        venue: "Nyayo Stadium",
-        price: 800,
-        image: "images/sports.jpg",
-        description: "Enjoy an exciting sporting experience.",
-        category: "Sports",
-        capacity: 2000
+    // =========================================
+    // EVENTIFY CONFIGURATION
+    // =========================================
+
+    const API_URL = "";
+
+    const defaultEvents = [
+        {
+            id: "event1",
+            name: "Music Concert",
+            date: "2027-01-20",
+            venue: "Nairobi",
+            price: 1500,
+            available: 200,
+            image: "images/concert.jpg",
+            description: "Enjoy an unforgettable music experience."
+        },
+        {
+            id: "event2",
+            name: "Business Conference",
+            date: "2027-02-15",
+            venue: "Nairobi",
+            price: 2500,
+            available: 150,
+            image: "images/confrence.jpg",
+            description: "Connect with business professionals."
+        },
+        {
+            id: "event3",
+            name: "Cultural Festival",
+            date: "2027-03-10",
+            venue: "Nyeri",
+            price: 1000,
+            available: 300,
+            image: "images/festival.jpg",
+            description: "Celebrate culture and entertainment."
+        },
+        {
+            id: "event4",
+            name: "Gala Dinner",
+            date: "2027-04-05",
+            venue: "Nairobi",
+            price: 3500,
+            available: 100,
+            image: "images/gala.jpg",
+            description: "An elegant evening of dining."
+        },
+        {
+            id: "event5",
+            name: "Technology Workshop",
+            date: "2027-05-12",
+            venue: "Dedan Kimathi University",
+            price: 1200,
+            available: 100,
+            image: "images/worshop.jpg",
+            description: "Learn about modern technology."
+        },
+        {
+            id: "event6",
+            name: "Football Tournament",
+            date: "2027-06-20",
+            venue: "Nyeri Stadium",
+            price: 500,
+            available: 500,
+            image: "images/sports.jpg",
+            description: "Experience exciting football action."
+        }
+    ];
+
+    // =========================================
+    // STORAGE FUNCTIONS
+    // =========================================
+
+    function getEvents() {
+        let events = JSON.parse(
+            localStorage.getItem("eventifyEvents") || "null"
+        );
+
+        if (!Array.isArray(events) || events.length === 0) {
+            events = defaultEvents;
+            saveEvents(events);
+        }
+
+        return events;
     }
-];
-const storedEvents = localStorage.getItem("eventifyEvents");
-let events = storedEvents ? JSON.parse(storedEvents) : defaultEvents;
 
-events = events.map((event, index) => ({
-    ...event,
-    category: event.category || "Other",
-    capacity: Number(event.capacity || 500),
-    description: event.description || "Join us for this upcoming experience.",
-    id: Number(event.id || index + 1)
-}));
+    function saveEvents(events) {
+        localStorage.setItem("eventifyEvents", JSON.stringify(events));
+    }
 
-if (!localStorage.getItem("eventifyEvents")) {
-    localStorage.setItem("eventifyEvents", JSON.stringify(defaultEvents));
-}
+    function getEventImage(image) {
+        const existingImageAliases = {
+            "images/conference.jpg": "images/confrence.jpg",
+            "images/technology.jpg": "images/worshop.jpg",
+            "images/football.jpg": "images/sports.jpg"
+        };
 
+        return existingImageAliases[image] || image || "images/concert.jpg";
+    }
 
-// 2. HELPER FUNCTIONS
+    function getBookings() {
+        return JSON.parse(
+            localStorage.getItem("eventifyBookings") || "[]"
+        );
+    }
 
-function formatMoney(amount) {
-    return "KSh " + Number(amount).toLocaleString("en-KE");
-}
+    function saveBookings(bookings) {
+        localStorage.setItem(
+            "eventifyBookings",
+            JSON.stringify(bookings)
+        );
+    }
 
-function formatDate(value) {
-    const date = new Date(value + "T00:00:00");
-    return Number.isNaN(date.getTime())
-        ? value
-        : date.toLocaleDateString("en-KE", {
+    function formatMoney(amount) {
+        return "KSh " + Number(amount).toLocaleString("en-KE");
+    }
+
+    function formatDate(date) {
+        if (!date) return "-";
+
+        return new Date(date + "T00:00:00").toLocaleDateString("en-KE", {
             day: "numeric",
             month: "long",
             year: "numeric"
         });
-}
-
-function getEventById(id) {
-    return events.find(event => event.id === Number(id));
-}
-
-function getBookings() {
-    return JSON.parse(localStorage.getItem("eventifyBookings") || "[]");
-}
-
-function getSoldTicketCount(eventId) {
-    return getBookings().reduce((total, booking) => {
-        if (Number(booking.eventId) !== Number(eventId) || booking.status === "Cancelled") {
-            return total;
-        }
-        return total + Number(booking.quantity || 0);
-    }, 0);
-}
-
-
-// 3. DISPLAY EVENTS
-
-const eventsContainer =
-    document.getElementById("events-container");
-
-if (eventsContainer) {
-    const eventSearch = document.getElementById("event-search");
-    const categoryFilter = document.getElementById("event-category-filter");
-    const dateFilter = document.getElementById("event-date-filter");
-
-    if (categoryFilter) {
-        [...new Set(events.map(event => event.category))].sort().forEach(category => {
-            const option = document.createElement("option");
-            option.value = category;
-            option.textContent = category;
-            categoryFilter.appendChild(option);
-        });
     }
 
-    function renderEvents(searchTerm) {
-        const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
-        const selectedCategory = categoryFilter ? categoryFilter.value : "";
-        const selectedDate = dateFilter ? dateFilter.value : "";
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const matchingEvents = events.filter(event => {
-            const matchesSearch = [event.name, event.venue, event.description, event.category]
-                .some(value => String(value || "").toLocaleLowerCase().includes(normalizedSearch));
-            const matchesCategory = !selectedCategory || event.category === selectedCategory;
-            const eventDate = new Date(event.date + "T00:00:00");
-            const matchesDate =
-                !selectedDate ||
-                (selectedDate === "upcoming" && eventDate >= today) ||
-                (selectedDate === "month" &&
-                    eventDate.getMonth() === today.getMonth() &&
-                    eventDate.getFullYear() === today.getFullYear());
-            return matchesSearch && matchesCategory && matchesDate;
-        });
-
-        eventsContainer.replaceChildren();
-
-        if (matchingEvents.length === 0) {
-            const emptyMessage = document.createElement("p");
-            emptyMessage.className = "empty-state";
-            emptyMessage.textContent = normalizedSearch
-                ? "No events match your search."
-                : "No events are currently available.";
-            eventsContainer.appendChild(emptyMessage);
-            return;
-        }
-
-        matchingEvents.forEach(event => {
-            const card = document.createElement("article");
-            card.className = "event-card";
-
-            const image = document.createElement("img");
-            image.src = event.image;
-            image.alt = event.name;
-            image.onerror = function () {
-                this.style.display = "none";
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (character) {
+            const replacements = {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
             };
 
-            const content = document.createElement("div");
-            content.className = "event-content";
-
-            const heading = document.createElement("h3");
-            heading.textContent = event.name;
-
-            const description = document.createElement("p");
-            description.textContent = event.description;
-
-            const date = document.createElement("p");
-            date.textContent = "Date: " + formatDate(event.date);
-
-            const venue = document.createElement("p");
-            venue.textContent = "Venue: " + event.venue;
-
-            const price = document.createElement("h4");
-            price.textContent = formatMoney(event.price);
-
-            const sold = getSoldTicketCount(event.id);
-            const remaining = Math.max(0, Number(event.capacity) - sold);
-            const availability = document.createElement("p");
-            availability.textContent = remaining > 0
-                ? event.category + " - " + remaining + " tickets remaining"
-                : "Sold out";
-
-            const button = document.createElement("button");
-            button.className = "btn";
-            button.textContent = remaining > 0 ? "Book Tickets" : "Sold Out";
-            button.disabled = remaining === 0;
-
-            button.addEventListener("click", function () {
-                localStorage.setItem("selectedEventId", event.id);
-                window.location.href = "booking.html";
-            });
-
-            content.append(
-                heading,
-                description,
-                date,
-                venue,
-                price,
-                availability,
-                button
-            );
-
-            card.append(image, content);
-            eventsContainer.appendChild(card);
+            return replacements[character];
         });
     }
 
-    renderEvents("");
-    if (eventSearch) {
-        eventSearch.addEventListener("input", () => renderEvents(eventSearch.value));
-    }
-    if (categoryFilter) {
-        categoryFilter.addEventListener("change", () => renderEvents(eventSearch ? eventSearch.value : ""));
-    }
-    if (dateFilter) {
-        dateFilter.addEventListener("change", () => renderEvents(eventSearch ? eventSearch.value : ""));
-    }
-}
-
-
-// 4. BOOKING PAGE
-
-const bookingForm =
-    document.getElementById("booking-form");
-
-if (bookingForm) {
-
-    const eventSelect =
-        document.getElementById("event-select");
-
-    const quantityInput =
-        document.getElementById("ticket-quantity");
-
-    const eventNameDisplay =
-        document.getElementById("event-name");
-
-    const eventDateDisplay =
-        document.getElementById("event-date");
-
-    const eventVenueDisplay =
-        document.getElementById("event-venue");
-
-    const ticketPriceDisplay =
-        document.getElementById("ticket-price");
-
-    const totalPriceDisplay =
-        document.getElementById("total-price");
-    const ticketTypeInput =
-        document.getElementById("ticket-type");
-    const availabilityMessage =
-        document.getElementById("availability-message");
-
-
-    // Load available events into dropdown
-
-    events.forEach(event => {
-
-        const option = document.createElement("option");
-
-        option.value = event.id;
-        option.textContent =
-            event.name + " - " + formatMoney(event.price);
-
-        eventSelect.appendChild(option);
-
-    });
-
-
-    // Retrieve previously selected event
-
-    const savedEventId =
-        localStorage.getItem("selectedEventId");
-
-    if (savedEventId && getEventById(savedEventId)) {
-        eventSelect.value = savedEventId;
+    function generateReference() {
+        return "EVT-" + Date.now().toString().slice(-8) +
+            Math.floor(100 + Math.random() * 900);
     }
 
+    async function readJSON(response) {
+        const responseText = await response.text();
 
-    // Calculate booking total
+        try {
+            return JSON.parse(responseText);
+        } catch (error) {
+            console.error("Invalid server response:", responseText);
 
-    function updateBookingDetails() {
+            throw new Error(
+                "Invalid server response. Open Eventify using http://localhost:3000."
+            );
+        }
+    }
 
-        const selectedEvent =
-            getEventById(eventSelect.value);
+    // =========================================
+    // PHONE NUMBER VALIDATION
+    // =========================================
 
-        const quantity =
-            Number(quantityInput.value);
-        const ticketType = ticketTypeInput ? ticketTypeInput.value : "Standard";
+    function normalizePhoneNumber(phone) {
+        let number = String(phone).replace(/[\s-]/g, "");
 
-        if (!selectedEvent) {
-
-            eventNameDisplay.textContent = "Not selected";
-            eventDateDisplay.textContent = "Not selected";
-            eventVenueDisplay.textContent = "Not selected";
-            ticketPriceDisplay.textContent = formatMoney(0);
-            totalPriceDisplay.textContent = formatMoney(0);
-
-            return;
-
+        if (number.startsWith("+")) {
+            number = number.substring(1);
         }
 
-        eventNameDisplay.textContent = selectedEvent.name;
-        eventDateDisplay.textContent = formatDate(selectedEvent.date);
-        eventVenueDisplay.textContent = selectedEvent.venue;
-
-        const unitPrice = selectedEvent.price * (ticketType === "VIP" ? 2 : 1);
-        const sold = getSoldTicketCount(selectedEvent.id);
-        const remaining = Math.max(0, Number(selectedEvent.capacity) - sold);
-
-        ticketPriceDisplay.textContent = formatMoney(unitPrice);
-        quantityInput.max = Math.min(10, remaining);
-        if (availabilityMessage) {
-            availabilityMessage.textContent = remaining
-                ? remaining + " tickets available"
-                : "This event is sold out";
+        if (number.startsWith("0")) {
+            number = "254" + number.substring(1);
         }
 
-        if (
-            Number.isInteger(quantity) &&
-            quantity >= 1 &&
-            quantity <= Number(quantityInput.max)
-        ) {
-
-            totalPriceDisplay.textContent =
-                formatMoney(unitPrice * quantity);
-
-        } else {
-
-            totalPriceDisplay.textContent = formatMoney(0);
-
+        if (/^[17]\d{8}$/.test(number)) {
+            number = "254" + number;
         }
 
+        if (!/^254[17]\d{8}$/.test(number)) {
+            throw new Error(
+                "Enter a valid Kenyan number, e.g. 0712345678."
+            );
+        }
+
+        return number;
     }
 
+    // =========================================
+    // DISPLAY EVENTS
+    // =========================================
 
-    eventSelect.addEventListener(
-        "change",
-        updateBookingDetails
-    );
+    function displayEvents() {
+        const container = document.getElementById("events-container");
 
-    quantityInput.addEventListener(
-        "input",
-        updateBookingDetails
-    );
-    if (ticketTypeInput) {
-        ticketTypeInput.addEventListener("change", updateBookingDetails);
+        if (!container) return;
+
+        const events = getEvents();
+
+        container.innerHTML = events.map(event => `
+            <div class="event-card">
+
+                <img
+                    src="${escapeHTML(getEventImage(event.image))}"
+                    alt="${escapeHTML(event.name)}"
+                    onerror="this.onerror=null;this.src='images/concert.jpg'"
+                >
+
+                <div class="event-card-content">
+
+                    <h3>${escapeHTML(event.name)}</h3>
+
+                    <p>${escapeHTML(event.description || "")}</p>
+
+                    <p>
+                        <strong>Date:</strong>
+                        ${formatDate(event.date)}
+                    </p>
+
+                    <p>
+                        <strong>Venue:</strong>
+                        ${escapeHTML(event.venue)}
+                    </p>
+
+                    <p>
+                        <strong>Price:</strong>
+                        ${formatMoney(event.price)}
+                    </p>
+
+                    <p>
+                        <strong>Available:</strong>
+                        ${Number(event.available)}
+                    </p>
+
+                    <a
+                        href="booking.html?event=${encodeURIComponent(event.id)}"
+                        class="btn"
+                    >
+                        Book Tickets
+                    </a>
+
+                </div>
+            </div>
+        `).join("");
     }
 
-    updateBookingDetails();
+    displayEvents();
 
+    // =========================================
+    // BOOKING PAGE
+    // =========================================
 
-    // PROCESS CUSTOMER BOOKING
+    const bookingForm = document.getElementById("booking-form");
 
-    bookingForm.addEventListener("submit", function (e) {
+    let isProcessingBooking = false;
 
-        e.preventDefault();
+    if (bookingForm) {
+        setupBookingPage();
+    }
 
-        const selectedEvent =
-            getEventById(eventSelect.value);
+    function setupBookingPage() {
+        const eventSelect = document.getElementById("event-select");
 
-        const quantity =
-            Number(quantityInput.value);
+        if (!eventSelect) return;
 
-        const customerName =
-            document.getElementById("customer-name").value.trim();
+        const events = getEvents();
 
-        const customerEmail =
-            document.getElementById("customer-email").value.trim();
+        eventSelect.innerHTML = `
+            <option value="">Select an event</option>
 
-        const customerPhone =
-            document.getElementById("customer-phone").value.trim();
+            ${events.map(event => `
+                <option value="${escapeHTML(event.id)}">
+                    ${escapeHTML(event.name)}
+                </option>
+            `).join("")}
+        `;
+
+        const params = new URLSearchParams(window.location.search);
+
+        const selectedId = params.get("event") ||
+            localStorage.getItem("selectedEventId");
+
+        if (selectedId) {
+            eventSelect.value = selectedId;
+        }
+
+        [
+            "event-select",
+            "ticket-type",
+            "ticket-quantity"
+        ].forEach(id => {
+            const element = document.getElementById(id);
+
+            if (element) {
+                element.addEventListener("change", updateBookingSummary);
+                element.addEventListener("input", updateBookingSummary);
+            }
+        });
+
+        updateBookingSummary();
+
+        bookingForm.addEventListener("submit", processBooking);
+    }
+
+    function getSelectedEvent() {
+        const select = document.getElementById("event-select");
+
+        if (!select) return null;
+
+        return getEvents().find(
+            event => event.id != null && String(event.id) === select.value
+        );
+    }
+
+    function calculateTotal() {
+        const selectedEvent = getSelectedEvent();
+
+        if (!selectedEvent) return 0;
+
+        const quantity = Number(
+            document.getElementById("ticket-quantity")?.value || 1
+        );
+
         const ticketType =
-            document.getElementById("ticket-type").value;
-        const paymentMethod =
-            document.getElementById("payment-method").value;
+            document.getElementById("ticket-type")?.value || "Standard";
 
+        const multiplier =
+            ticketType.toLowerCase() === "vip" ? 2 : 1;
+
+        return Number(selectedEvent.price) * multiplier * quantity;
+    }
+
+    function updateBookingSummary() {
+        const selectedEvent = getSelectedEvent();
+
+        const eventName = document.getElementById("event-name");
+        const eventDate = document.getElementById("event-date");
+        const eventVenue = document.getElementById("event-venue");
+        const ticketPrice = document.getElementById("ticket-price");
+        const totalPrice = document.getElementById("total-price");
+        const availability = document.getElementById("availability-message");
 
         if (!selectedEvent) {
-            alert("Please select an event.");
+            if (eventName) eventName.textContent = "No event selected";
+            if (eventDate) eventDate.textContent = "-";
+            if (eventVenue) eventVenue.textContent = "-";
+            if (ticketPrice) ticketPrice.textContent = "KSh 0";
+            if (totalPrice) totalPrice.textContent = "KSh 0";
+            if (availability) availability.textContent = "";
+
             return;
         }
 
-        if (
-            !Number.isInteger(quantity) ||
-            quantity < 1 ||
-            quantity > 10
-        ) {
-            alert("Please select between 1 and 10 tickets.");
-            return;
+        const quantity = Number(
+            document.getElementById("ticket-quantity")?.value || 1
+        );
+
+        const ticketType =
+            document.getElementById("ticket-type")?.value || "Standard";
+
+        const multiplier =
+            ticketType.toLowerCase() === "vip" ? 2 : 1;
+
+        if (eventName) {
+            eventName.textContent = selectedEvent.name;
         }
 
-        const remaining =
-            Number(selectedEvent.capacity) - getSoldTicketCount(selectedEvent.id);
-        if (quantity > remaining) {
-            alert("Only " + remaining + " tickets remain for this event.");
-            return;
+        if (eventDate) {
+            eventDate.textContent = formatDate(selectedEvent.date);
         }
 
-        if (!customerName || !customerEmail || !customerPhone) {
-            alert("Please complete all customer details.");
-            return;
+        if (eventVenue) {
+            eventVenue.textContent = selectedEvent.venue;
         }
 
-        const total =
-            selectedEvent.price * (ticketType === "VIP" ? 2 : 1) * quantity;
+        if (ticketPrice) {
+            ticketPrice.textContent = formatMoney(
+                Number(selectedEvent.price) * multiplier
+            );
+        }
 
+        if (totalPrice) {
+            totalPrice.textContent = formatMoney(calculateTotal());
+        }
 
-        // Generate booking reference
+        if (availability) {
+            availability.textContent =
+                quantity > selectedEvent.available
+                    ? "Not enough tickets available."
+                    : selectedEvent.available + " tickets available.";
+        }
+    }
 
-        const reference =
-            "EVT-" + Date.now().toString().slice(-8);
+    // =========================================
+    // SAVE BOOKING AFTER PAYMENT
+    // =========================================
 
+    function savePaidBooking(booking) {
+        const bookings = getBookings();
 
-        // SAVE COMPLETE BOOKING
+        bookings.push(booking);
 
-        const booking = {
-
-            reference: reference,
-
-            eventId: selectedEvent.id,
-            eventName: selectedEvent.name,
-            eventDate: formatDate(selectedEvent.date),
-            eventVenue: selectedEvent.venue,
-
-            ticketPrice: selectedEvent.price,
-            ticketType: ticketType,
-            paymentMethod: paymentMethod,
-            status: "Confirmed",
-            quantity: quantity,
-            total: total,
-
-            customerName: customerName,
-            customerEmail: customerEmail,
-            customerPhone: customerPhone,
-
-            bookingDate: new Date().toISOString()
-
-        };
-        // SAVE ALL BOOKINGS
-const allBookings = JSON.parse(
-    localStorage.getItem("eventifyBookings") || "[]"
-);
-
-allBookings.push(booking);
-
-localStorage.setItem(
-    "eventifyBookings",
-    JSON.stringify(allBookings)
-);
-
-
-        // Save booking in browser storage
+        saveBookings(bookings);
 
         localStorage.setItem(
             "eventifyBooking",
             JSON.stringify(booking)
         );
 
-        // Maintain individual booking fields too
-
-        localStorage.setItem("ticketEvent", selectedEvent.name);
-        localStorage.setItem("ticketQuantity", quantity);
-        localStorage.setItem("ticketTotal", total);
-        localStorage.setItem("ticketPrice", selectedEvent.price);
-        localStorage.setItem("ticketDate", selectedEvent.date);
-
-        localStorage.setItem("customerName", customerName);
-        localStorage.setItem("customerEmail", customerEmail);
-        localStorage.setItem("customerPhone", customerPhone);
-
-        localStorage.setItem("bookingReference", reference);
-
-        // Go to confirmation page
-
-        window.location.href = "confirmation.html";
-
-    });
-
-}
-
-
-// 5. CONFIRMATION PAGE
-
-const confirmationReference =
-    document.getElementById("reference");
-
-if (confirmationReference) {
-
-    const savedBooking =
-        localStorage.getItem("eventifyBooking");
-
-    if (!savedBooking) {
-
-        document.querySelector(".confirmation-card").innerHTML = `
-            <h1>No Booking Found</h1>
-            <p>Please make a booking before viewing this page.</p>
-            <a href="events.html" class="btn">
-                Browse Events
-            </a>
-        `;
-
-    } else {
-
-        const booking = JSON.parse(savedBooking);
-
-        confirmationReference.textContent =
-            booking.reference;
-
-        const bookingQr = document.getElementById("booking-qr");
-        if (typeof QRCode === "undefined") {
-            bookingQr.textContent = "QR code unavailable";
-        } else {
-            new QRCode(bookingQr, {
-                text: booking.reference,
-                width: 88,
-                height: 88,
-                colorDark: "#171717",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.M
-            });
-        }
-
-        document.getElementById("confirm-event").textContent =
-            booking.eventName;
-
-        document.getElementById("confirm-date").textContent =
-            booking.eventDate;
-
-        document.getElementById("confirm-venue").textContent =
-            booking.eventVenue;
-
-        document.getElementById("confirm-quantity").textContent =
-            booking.quantity;
-
-        document.getElementById("confirm-price").textContent =
-            formatMoney(booking.ticketPrice);
-
-        document.getElementById("confirm-total").textContent =
-            formatMoney(booking.total);
-
-        document.getElementById("confirm-name").textContent =
-            booking.customerName;
-
-        document.getElementById("confirm-email").textContent =
-            booking.customerEmail;
-
-        document.getElementById("confirm-phone").textContent =
-            booking.customerPhone;
-        document.getElementById("confirm-ticket-type").textContent =
-            booking.ticketType || "Standard";
-        document.getElementById("confirm-payment-method").textContent =
-            booking.paymentMethod || "M-Pesa";
-        document.getElementById("confirm-status").textContent =
-            booking.status || "Confirmed";
-
-        const cancelButton = document.getElementById("cancel-booking");
-        if (booking.status === "Cancelled" && cancelButton) {
-            cancelButton.disabled = true;
-            cancelButton.textContent = "Booking Cancelled";
-        } else if (cancelButton) {
-            cancelButton.addEventListener("click", function () {
-                if (!confirm("Cancel this booking and release the tickets?")) return;
-                const bookings = getBookings();
-                const updated = bookings.map(item =>
-                    item.reference === booking.reference
-                        ? { ...item, status: "Cancelled" }
-                        : item
-                );
-                localStorage.setItem("eventifyBookings", JSON.stringify(updated));
-                booking.status = "Cancelled";
-                localStorage.setItem("eventifyBooking", JSON.stringify(booking));
-                document.getElementById("confirm-status").textContent = "Cancelled";
-                cancelButton.disabled = true;
-                cancelButton.textContent = "Booking Cancelled";
-                alert("Your booking was cancelled.");
-            });
-        }
-
+        localStorage.setItem("bookingReference", booking.reference);
+        localStorage.setItem("ticketEvent", booking.eventName);
+        localStorage.setItem("ticketQuantity", booking.quantity);
+        localStorage.setItem("ticketTotal", booking.total);
+        localStorage.setItem("ticketPrice", booking.unitPrice);
+        localStorage.setItem("ticketDate", booking.eventDate);
+        localStorage.setItem("customerName", booking.customerName);
+        localStorage.setItem("customerEmail", booking.customerEmail);
+        localStorage.setItem("customerPhone", booking.customerPhone);
     }
 
-}
-/* =================================
-   EVENTIFY ADMIN DASHBOARD
-================================= */
+    // =========================================
+    // PROCESS BOOKING AND M-PESA PAYMENT
+    // =========================================
 
-function renderAdminDashboard() {
-    const eventList = document.getElementById("admin-event-list");
-    const bookingList = document.getElementById("admin-booking-list");
+    async function processBooking(event) {
+        event.preventDefault();
 
-    const bookings = JSON.parse(
-        localStorage.getItem("eventifyBookings") || "[]"
-    );
+        if (isProcessingBooking) return;
 
-    // Dashboard statistics
-    const totalEvents = document.getElementById("total-events");
-    const totalBookings = document.getElementById("total-bookings");
-    const totalTickets = document.getElementById("total-tickets");
-    const totalRevenue = document.getElementById("total-revenue");
+        isProcessingBooking = true;
 
-    if (totalEvents) totalEvents.textContent = events.length;
-    if (totalBookings) totalBookings.textContent = bookings.length;
-
-    const tickets = bookings.reduce(
-        (sum, booking) => booking.status === "Cancelled"
-            ? sum
-            : sum + Number(booking.quantity || 0),
-        0
-    );
-
-    const revenue = bookings.reduce(
-        (sum, booking) => booking.status === "Cancelled"
-            ? sum
-            : sum + Number(booking.total || 0),
-        0
-    );
-
-    if (totalTickets) totalTickets.textContent = tickets;
-    if (totalRevenue) {
-        totalRevenue.textContent = "KSh " + revenue.toLocaleString();
-    }
-
-    // Display events
-    if (eventList) {
-        eventList.innerHTML = "";
-
-        events.forEach(event => {
-            const row = document.createElement("tr");
-
-            const values = [
-                event.name,
-                event.date,
-                event.venue,
-                "KSh " + Number(event.price).toLocaleString(),
-                event.category || "Other",
-                event.capacity || 0
-            ];
-
-            values.forEach(value => {
-                const cell = document.createElement("td");
-                cell.textContent = value;
-                row.appendChild(cell);
-            });
-
-            const actions = document.createElement("td");
-
-            const editButton = document.createElement("button");
-            editButton.textContent = "Edit";
-            editButton.className = "edit-btn";
-            editButton.dataset.action = "edit";
-            editButton.dataset.id = event.id;
-
-            const deleteButton = document.createElement("button");
-            deleteButton.textContent = "Delete";
-            deleteButton.className = "delete-btn";
-            deleteButton.dataset.action = "delete";
-            deleteButton.dataset.id = event.id;
-
-            actions.append(editButton, deleteButton);
-            row.appendChild(actions);
-            eventList.appendChild(row);
-        });
-    }
-
-    // Display bookings
-    if (bookingList) {
-        bookingList.innerHTML = "";
-
-        bookings.forEach(booking => {
-            const row = document.createElement("tr");
-
-            const values = [
-                booking.reference || "—",
-                booking.name || booking.customerName || "—",
-                booking.eventName || booking.event || "—",
-                booking.quantity || 0,
-                "KSh " + Number(booking.total || 0).toLocaleString(),
-                booking.status || "Confirmed"
-            ];
-
-            values.forEach(value => {
-                const cell = document.createElement("td");
-                cell.textContent = value;
-                row.appendChild(cell);
-            });
-
-            const actions = document.createElement("td");
-            const cancelButton = document.createElement("button");
-            cancelButton.textContent = booking.status === "Cancelled" ? "Cancelled" : "Cancel";
-            cancelButton.className = "delete-btn";
-            cancelButton.disabled = booking.status === "Cancelled";
-            cancelButton.dataset.reference = booking.reference;
-            cancelButton.addEventListener("click", function () {
-                if (!confirm("Cancel booking " + booking.reference + "?")) return;
-                const allBookings = getBookings();
-                localStorage.setItem("eventifyBookings", JSON.stringify(
-                    allBookings.map(item => item.reference === booking.reference
-                        ? { ...item, status: "Cancelled" }
-                        : item)
-                ));
-                renderAdminDashboard();
-            });
-            actions.appendChild(cancelButton);
-            row.appendChild(actions);
-
-            bookingList.appendChild(row);
-        });
-    }
-}
-
-// Add or update an event
-function normalizeEventImage(image) {
-    if (!image || image.startsWith("images/")) {
-        return image;
-    }
-    return "images/" + image;
-}
-
-const adminForm = document.getElementById("admin-event-form");
-
-if (adminForm) {
-    adminForm.addEventListener("submit", function (e) {
-        e.preventDefault();
-
-        const editId = document.getElementById("edit-event-id").value;
-
-        const eventData = {
-            id: editId ? Number(editId) :
-                Math.max(0, ...events.map(event => Number(event.id))) + 1,
-
-            name: document.getElementById("admin-event-name").value.trim(),
-            date: document.getElementById("admin-event-date").value,
-            venue: document.getElementById("admin-event-venue").value.trim(),
-            price: Number(document.getElementById("admin-event-price").value),
-            image: normalizeEventImage(
-                document.getElementById("admin-event-image").value.trim()
-            ),
-            description: document.getElementById("admin-event-description").value.trim(),
-            category: document.getElementById("admin-event-category").value.trim(),
-            capacity: Number(document.getElementById("admin-event-capacity").value)
-        };
-
-        if (editId) {
-            events = events.map(event =>
-                Number(event.id) === Number(editId) ? eventData : event
-            );
-        } else {
-            events.push(eventData);
-        }
-
-        localStorage.setItem("eventifyEvents", JSON.stringify(events));
-
-        adminForm.reset();
-        document.getElementById("edit-event-id").value = "";
-        document.getElementById("admin-save-button").textContent = "Add Event";
-
-        renderAdminDashboard();
-
-        alert(editId ? "Event updated successfully!" : "Event added successfully!");
-    });
-}
-
-// Edit or delete events
-const eventTable = document.getElementById("admin-event-list");
-
-if (eventTable) {
-    eventTable.addEventListener("click", function (e) {
-        const button = e.target.closest("button");
-
-        if (!button) return;
-
-        const eventId = Number(button.dataset.id);
-        const action = button.dataset.action;
-
-        const selectedEvent = events.find(
-            event => Number(event.id) === eventId
+        const submitButton = bookingForm.querySelector(
+            'button[type="submit"], input[type="submit"]'
         );
 
-        if (!selectedEvent) return;
+        try {
+            const selectedEvent = getSelectedEvent();
 
-        if (action === "edit") {
-            document.getElementById("edit-event-id").value = selectedEvent.id;
-            document.getElementById("admin-event-name").value = selectedEvent.name;
-            document.getElementById("admin-event-date").value = selectedEvent.date;
-            document.getElementById("admin-event-venue").value = selectedEvent.venue;
-            document.getElementById("admin-event-price").value = selectedEvent.price;
-            document.getElementById("admin-event-image").value = selectedEvent.image || "";
-            document.getElementById("admin-event-description").value =
-                selectedEvent.description || "";
-            document.getElementById("admin-event-category").value =
-                selectedEvent.category || "Other";
-            document.getElementById("admin-event-capacity").value =
-                selectedEvent.capacity || 500;
+            if (!selectedEvent) {
+                throw new Error("Please select an event.");
+            }
 
-            document.getElementById("admin-save-button").textContent = "Update Event";
-
-            window.scrollTo({ top: 0, behavior: "smooth" });
-        }
-
-        if (action === "delete") {
-            const confirmDelete = confirm(
-                "Are you sure you want to delete " + selectedEvent.name + "?"
+            const quantity = Number(
+                document.getElementById("ticket-quantity").value
             );
 
-            if (confirmDelete) {
-                events = events.filter(
-                    event => Number(event.id) !== eventId
+            const customerName =
+                document.getElementById("customer-name").value.trim();
+
+            const customerEmail =
+                document.getElementById("customer-email").value.trim();
+
+            const customerPhone =
+                document.getElementById("customer-phone").value.trim();
+
+            const paymentMethod =
+                document.getElementById("payment-method").value;
+
+            const ticketType =
+                document.getElementById("ticket-type").value;
+
+            if (!customerName || !customerEmail || !customerPhone) {
+                throw new Error("Please fill in all customer details.");
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+                throw new Error("Enter a valid email address.");
+            }
+
+            if (!Number.isInteger(quantity) || quantity < 1) {
+                throw new Error("Enter a valid ticket quantity.");
+            }
+
+            if (quantity > selectedEvent.available) {
+                throw new Error("Not enough tickets are available.");
+            }
+
+            if (paymentMethod !== "M-Pesa") {
+                throw new Error(
+                    "Currently, only M-Pesa payment is supported."
+                );
+            }
+
+            const phoneNumber = normalizePhoneNumber(customerPhone);
+
+            const total = calculateTotal();
+
+            if (!Number.isInteger(total) || total < 1) {
+                throw new Error("Invalid payment amount.");
+            }
+
+            const reference = generateReference();
+
+            const booking = {
+                reference: reference,
+                eventId: selectedEvent.id,
+                eventName: selectedEvent.name,
+                eventDate: selectedEvent.date,
+                venue: selectedEvent.venue,
+                quantity: quantity,
+                ticketType: ticketType,
+                unitPrice: Number(selectedEvent.price) *
+                    (ticketType.toLowerCase() === "vip" ? 2 : 1),
+                total: total,
+                customerName: customerName,
+                customerEmail: customerEmail,
+                customerPhone: phoneNumber,
+                paymentMethod: "M-Pesa",
+                status: "Pending Payment",
+                createdAt: new Date().toISOString()
+            };
+
+            if (submitButton) {
+                submitButton.disabled = true;
+
+                if (submitButton.tagName === "BUTTON") {
+                    submitButton.textContent = "Processing Payment...";
+                }
+            }
+
+            alert(
+                "Sending M-Pesa payment request to " +
+                phoneNumber + "."
+            );
+
+            const response = await fetch(API_URL + "/api/mpesa/stkpush", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    phoneNumber: phoneNumber,
+                    amount: total,
+                    accountReference: reference
+                })
+            });
+
+            const result = await readJSON(response);
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.message || "Unable to start M-Pesa payment."
+                );
+            }
+
+            const checkoutId = result.checkoutRequestId;
+
+            if (!checkoutId) {
+                throw new Error("No payment reference was returned.");
+            }
+
+            alert(
+                "M-Pesa request sent!\n\n" +
+                "Check your phone and enter your M-Pesa PIN " +
+                "to complete payment."
+            );
+
+            const paymentConfirmed = await waitForPayment(checkoutId);
+
+            if (!paymentConfirmed) {
+                throw new Error(
+                    "Payment has not been confirmed. " +
+                    "Check your M-Pesa messages before attempting payment again."
+                );
+            }
+
+            booking.status = "Confirmed";
+            booking.mpesaCheckoutRequestId = checkoutId;
+
+            savePaidBooking(booking);
+
+            // Update available tickets after successful payment
+            const events = getEvents();
+
+            const currentEvent = events.find(
+                item => item.id === selectedEvent.id
+            );
+
+            if (currentEvent) {
+                currentEvent.available = Math.max(
+                    0,
+                    Number(currentEvent.available) - quantity
                 );
 
-                localStorage.setItem(
-                    "eventifyEvents",
-                    JSON.stringify(events)
-                );
+                saveEvents(events);
+            }
 
-                renderAdminDashboard();
-                alert("Event deleted successfully!");
+            alert("Payment successful! Your ticket is ready.");
+
+            window.location.href = "confirmation.html";
+
+        } catch (error) {
+            console.error("Booking error:", error);
+
+            alert(error.message || "An error occurred.");
+
+            if (submitButton) {
+                submitButton.disabled = false;
+
+                if (submitButton.tagName === "BUTTON") {
+                    submitButton.textContent = "Confirm Booking";
+                }
+            }
+
+        } finally {
+            isProcessingBooking = false;
+        }
+    }
+
+    // =========================================
+    // WAIT FOR M-PESA CALLBACK
+    // =========================================
+
+    async function waitForPayment(checkoutId) {
+        const maximumAttempts = 40;
+
+        for (let attempt = 0; attempt < maximumAttempts; attempt++) {
+
+            await new Promise(resolve => setTimeout(resolve, 3000));
+
+            const response = await fetch(
+                API_URL + "/api/mpesa/status/" +
+                encodeURIComponent(checkoutId)
+            );
+
+            const payment = await readJSON(response);
+
+            if (!response.ok) {
+                throw new Error(
+                    payment.message || "Could not check payment status."
+                );
+            }
+
+            if (payment.status === "paid") {
+                return true;
+            }
+
+            if (payment.status === "failed") {
+                throw new Error(
+                    payment.resultDescription ||
+                    "M-Pesa payment was unsuccessful."
+                );
             }
         }
-    });
-}
 
-// Run dashboard when admin page opens
-renderAdminDashboard();
-/* =================================
-   EVENTIFY ADMIN LOGIN
-================================= */
-
-const adminLoginForm = document.getElementById("admin-login-form");
-
-if (adminLoginForm) {
-    adminLoginForm.addEventListener("submit", function (e) {
-        e.preventDefault();
-
-        const username = document.getElementById("admin-username").value.trim();
-        const password = document.getElementById("admin-password").value;
-        const errorMessage = document.getElementById("login-error");
-
-        // DEMO LOGIN DETAILS
-        if (username === "admin" && password === "Eventify@123") {
-
-            sessionStorage.setItem("eventifyAdminLoggedIn", "true");
-
-            window.location.href = "admin.html";
-
-        } else {
-            errorMessage.textContent = "Incorrect username or password!";
-        }
-    });
-}
-
-const adminLogoutButton = document.getElementById("admin-logout");
-if (adminLogoutButton) {
-    adminLogoutButton.addEventListener("click", function () {
-        sessionStorage.removeItem("eventifyAdminLoggedIn");
-        window.location.href = "admin-login.html";
-    });
-}
-
-// Protect the admin dashboard
-if (window.location.pathname.endsWith("/admin.html") ||
-    window.location.pathname.endsWith("admin.html")) {
-
-    if (sessionStorage.getItem("eventifyAdminLoggedIn") !== "true") {
-        window.location.href = "admin-login.html";
+        return false;
     }
-}
+
+    // =========================================
+    // CONFIRMATION PAGE
+    // =========================================
+
+    if (document.querySelector(".confirmation-card")) {
+        displayConfirmation();
+    }
+
+    function displayConfirmation() {
+        const booking = JSON.parse(
+            localStorage.getItem("eventifyBooking") || "null"
+        );
+
+        if (!booking) {
+            alert("No booking information found.");
+
+            window.location.href = "events.html";
+
+            return;
+        }
+
+        // Never display a pending or failed payment as a confirmed ticket
+        const fields = {
+            "reference": booking.reference,
+            "confirm-event": booking.eventName,
+            "confirm-date": formatDate(booking.eventDate),
+            "confirm-venue": booking.venue,
+            "confirm-quantity": booking.quantity,
+            "confirm-price": formatMoney(booking.unitPrice),
+            "confirm-ticket-type": booking.ticketType,
+            "confirm-payment-method": booking.paymentMethod,
+            "confirm-status": booking.status,
+            "confirm-total": formatMoney(booking.total),
+            "confirm-name": booking.customerName,
+            "confirm-email": booking.customerEmail,
+            "confirm-phone": booking.customerPhone
+        };
+
+        Object.entries(fields).forEach(([id, value]) => {
+            const element = document.getElementById(id);
+
+            if (element) {
+                element.textContent = value ?? "";
+            }
+        });
+
+        const qrElement = document.getElementById("booking-qr");
+
+        if (
+            qrElement &&
+            typeof QRCode !== "undefined" &&
+            booking.status === "Confirmed"
+        ) {
+            qrElement.innerHTML = "";
+
+            new QRCode(qrElement, {
+                text: JSON.stringify({
+                    reference: booking.reference,
+                    event: booking.eventName,
+                    quantity: booking.quantity,
+                    status: booking.status
+                }),
+                width: 180,
+                height: 180
+            });
+        }
+
+        const cancelButton = document.getElementById("cancel-booking");
+
+        if (cancelButton) {
+            cancelButton.addEventListener("click", function () {
+
+                if (!confirm("Are you sure you want to cancel this booking?")) {
+                    return;
+                }
+
+                const bookings = getBookings();
+
+                const updatedBookings = bookings.map(item => {
+                    if (item.reference === booking.reference) {
+                        item.status = "Cancelled";
+                    }
+
+                    return item;
+                });
+
+                saveBookings(updatedBookings);
+
+                booking.status = "Cancelled";
+
+                localStorage.setItem(
+                    "eventifyBooking",
+                    JSON.stringify(booking)
+                );
+
+                const statusElement =
+                    document.getElementById("confirm-status");
+
+                if (statusElement) {
+                    statusElement.textContent = "Cancelled";
+                }
+
+                if (qrElement) {
+                    qrElement.innerHTML = "";
+                }
+
+                alert("Booking cancelled.");
+            });
+        }
+    }
+
+    // =========================================
+    // ADMIN LOGIN
+    // =========================================
+
+    const loginForm = document.getElementById("admin-login-form");
+
+    if (loginForm) {
+        loginForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const username =
+                document.getElementById("admin-username").value.trim();
+
+            const password =
+                document.getElementById("admin-password").value;
+
+            if (
+                username === "admin" &&
+                password === "Eventify@123"
+            ) {
+                sessionStorage.setItem("eventifyAdminLoggedIn", "true");
+
+                window.location.href = "/dashboard";
+            } else {
+                alert("Incorrect username or password.");
+            }
+        });
+    }
+
+    // =========================================
+    // ADMIN PAGE PROTECTION
+    // =========================================
+
+    const adminPath = window.location.pathname.toLowerCase();
+    const isAdminPage =
+        adminPath === "/dashboard" || adminPath.endsWith("/admin.html");
+
+    if (isAdminPage) {
+        if (
+            sessionStorage.getItem("eventifyAdminLoggedIn") !== "true"
+        ) {
+            window.location.href = "/admin-login.html";
+        } else {
+            displayAdminDashboard();
+        }
+    }
+
+    // =========================================
+    // ADMIN DASHBOARD
+    // =========================================
+
+    function displayAdminDashboard() {
+        displayAdminEvents();
+        displayAdminBookings();
+        updateAdminStatistics();
+    }
+
+    function updateAdminStatistics() {
+        const events = getEvents();
+        const bookings = getBookings();
+
+        const confirmedBookings = bookings.filter(
+            booking => booking.status === "Confirmed"
+        );
+
+        const totalRevenue = confirmedBookings.reduce(
+            (total, booking) => total + Number(booking.total || 0),
+            0
+        );
+
+        const totalEvents = document.getElementById("total-events");
+        const totalBookings = document.getElementById("total-bookings");
+        const totalRevenueElement = document.getElementById("total-revenue");
+
+        if (totalEvents) {
+            totalEvents.textContent = events.length;
+        }
+
+        if (totalBookings) {
+            totalBookings.textContent = bookings.length;
+        }
+
+        if (totalRevenueElement) {
+            totalRevenueElement.textContent = formatMoney(totalRevenue);
+        }
+    }
+
+    // =========================================
+    // ADMIN EVENTS
+    // =========================================
+
+    function displayAdminEvents() {
+        const container = document.getElementById("admin-events-list");
+
+        if (!container) return;
+
+        const events = getEvents();
+
+        container.innerHTML = events.map(event => `
+            <tr>
+                <td>${escapeHTML(event.name)}</td>
+                <td>${formatDate(event.date)}</td>
+                <td>${escapeHTML(event.venue)}</td>
+                <td>${formatMoney(event.price)}</td>
+                <td>${Number(event.available)}</td>
+
+                <td>
+                    <button class="edit-event"
+                        data-id="${escapeHTML(event.id)}">
+                        Edit
+                    </button>
+
+                    <button class="delete-event"
+                        data-id="${escapeHTML(event.id)}">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+
+        container.querySelectorAll(".delete-event").forEach(button => {
+            button.addEventListener("click", function () {
+                deleteEvent(this.dataset.id);
+            });
+        });
+
+        container.querySelectorAll(".edit-event").forEach(button => {
+            button.addEventListener("click", function () {
+                editEvent(this.dataset.id);
+            });
+        });
+    }
+
+    function deleteEvent(id) {
+        if (!confirm("Delete this event?")) return;
+
+        const events = getEvents().filter(event => event.id !== id);
+
+        saveEvents(events);
+
+        displayAdminDashboard();
+    }
+
+    function editEvent(id) {
+        const events = getEvents();
+
+        const event = events.find(item => item.id === id);
+
+        if (!event) return;
+
+        const name = prompt("Event name:", event.name);
+
+        if (name === null) return;
+
+        const date = prompt("Event date (YYYY-MM-DD):", event.date);
+
+        if (date === null) return;
+
+        const venue = prompt("Event venue:", event.venue);
+
+        if (venue === null) return;
+
+        const price = Number(prompt("Ticket price:", event.price));
+
+        if (!Number.isFinite(price) || price < 1) {
+            alert("Invalid ticket price.");
+            return;
+        }
+
+        const available = Number(
+            prompt("Available tickets:", event.available)
+        );
+
+        if (!Number.isInteger(available) || available < 0) {
+            alert("Invalid ticket availability.");
+            return;
+        }
+
+        event.name = name.trim();
+        event.date = date;
+        event.venue = venue.trim();
+        event.price = price;
+        event.available = available;
+
+        saveEvents(events);
+
+        displayAdminDashboard();
+
+        alert("Event updated successfully.");
+    }
+
+    // =========================================
+    // ADD NEW EVENT
+    // =========================================
+
+    const addEventForm = document.getElementById("add-event-form");
+
+    if (addEventForm) {
+        addEventForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const name =
+                document.getElementById("new-event-name").value.trim();
+
+            const date =
+                document.getElementById("new-event-date").value;
+
+            const venue =
+                document.getElementById("new-event-venue").value.trim();
+
+            const price = Number(
+                document.getElementById("new-event-price").value
+            );
+
+            const available = Number(
+                document.getElementById("new-event-available").value
+            );
+
+            if (
+                !name ||
+                !date ||
+                !venue ||
+                !Number.isFinite(price) ||
+                price < 1 ||
+                !Number.isInteger(available) ||
+                available < 0
+            ) {
+                alert("Please enter valid event details.");
+                return;
+            }
+
+            const events = getEvents();
+
+            events.push({
+                id: "event-" + Date.now(),
+                name: name,
+                date: date,
+                venue: venue,
+                price: price,
+                available: available,
+                image: "images/concert.jpg",
+                description: "Join us for this exciting event."
+            });
+
+            saveEvents(events);
+
+            addEventForm.reset();
+
+            displayAdminDashboard();
+
+            alert("Event added successfully.");
+        });
+    }
+
+    // =========================================
+    // ADMIN BOOKINGS
+    // =========================================
+
+    function displayAdminBookings() {
+        const container = document.getElementById("admin-bookings-list");
+
+        if (!container) return;
+
+        const bookings = getBookings();
+
+        container.innerHTML = bookings.map(booking => `
+            <tr>
+                <td>${escapeHTML(booking.reference)}</td>
+                <td>${escapeHTML(booking.customerName)}</td>
+                <td>${escapeHTML(booking.eventName)}</td>
+                <td>${Number(booking.quantity)}</td>
+                <td>${formatMoney(booking.total)}</td>
+                <td>${escapeHTML(booking.paymentMethod)}</td>
+                <td>${escapeHTML(booking.status)}</td>
+
+                <td>
+                    <button class="cancel-admin-booking"
+                        data-reference="${escapeHTML(booking.reference)}">
+                        Cancel
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+
+        container.querySelectorAll(".cancel-admin-booking").forEach(button => {
+            button.addEventListener("click", function () {
+                cancelAdminBooking(this.dataset.reference);
+            });
+        });
+    }
+
+    function cancelAdminBooking(reference) {
+        if (!confirm("Cancel this booking?")) return;
+
+        const bookings = getBookings();
+
+        const updatedBookings = bookings.map(booking => {
+            if (booking.reference === reference) {
+                booking.status = "Cancelled";
+            }
+
+            return booking;
+        });
+
+        saveBookings(updatedBookings);
+
+        displayAdminDashboard();
+
+        alert("Booking cancelled.");
+    }
+
+    // =========================================
+    // ADMIN LOGOUT
+    // =========================================
+
+    const logoutButton = document.getElementById("admin-logout");
+
+    if (logoutButton) {
+        logoutButton.addEventListener("click", function () {
+            sessionStorage.removeItem("eventifyAdminLoggedIn");
+
+            window.location.href = "admin-login.html";
+        });
+    }

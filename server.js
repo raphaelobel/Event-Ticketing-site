@@ -5,7 +5,7 @@ const axios = require("axios");
 const path = require("node:path");
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json());
 app.use(express.static(__dirname));
@@ -205,8 +205,13 @@ app.get("/api/mpesa/status/:checkoutId", (req, res) => {
 });
 
 if (require.main === module) {
-    app.listen(PORT, () => {
-        console.log(`Eventify server running at http://localhost:${PORT}`);
+    const server = app.listen(PORT, "0.0.0.0", () => {
+        console.log(`Eventify server running on port ${PORT}`);
+    });
+
+    server.on("error", (error) => {
+        console.error("Unable to start the Eventify server:", error);
+        process.exit(1);
     });
 }
 

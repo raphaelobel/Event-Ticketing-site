@@ -20,6 +20,24 @@ test("GET /api/status reports a healthy server", async () => {
     }
 });
 
+test("GET / serves the user page without an admin link", async () => {
+    const server = app.listen(0);
+
+    try {
+        await new Promise(resolve => server.once("listening", resolve));
+        const address = server.address();
+        const response = await fetch(`http://127.0.0.1:${address.port}/`);
+        const page = await response.text();
+
+        assert.equal(response.status, 200);
+        assert.doesNotMatch(page, /admin-login\.html|>Admin</i);
+    } finally {
+        await new Promise((resolve, reject) => {
+            server.close(error => error ? reject(error) : resolve());
+        });
+    }
+});
+
 test("GET /dashboard serves the admin dashboard page", async () => {
     const server = app.listen(0);
 

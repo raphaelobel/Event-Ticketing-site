@@ -90,7 +90,7 @@ test("POST /api/mpesa/stkpush rejects an invalid phone number", async () => {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    phoneNumber: "0712345678",
+                    phoneNumber: "123456",
                     amount: 100
                 })
             }

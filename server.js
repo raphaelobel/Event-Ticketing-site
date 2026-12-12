@@ -35,6 +35,31 @@ function getTimestamp() {
     return `${p.year}${p.month}${p.day}${p.hour}${p.minute}${p.second}`;
 }
 
+function normalizePhoneNumber(phone) {
+    let number = String(phone || "").replace(/[\s+-]/g, "");
+
+    if (number.startsWith("0")) {
+        number = "254" + number.substring(1);
+    } else if (/^[17]\d{8}$/.test(number)) {
+        number = "254" + number;
+    }
+
+    return number;
+}
+
+function getCallbackUrl(req) {
+    const forwardedHost = req.get("x-forwarded-host");
+    const forwardedProtocol = req.get("x-forwarded-proto");
+    const host = forwardedHost || req.get("host");
+    const protocol = forwardedProtocol || req.protocol;
+
+    if (host && !/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)) {
+        return `${protocol === "https" ? "https" : "http"}://${host}/api/mpesa/callback`;
+    }
+
+    return process.env.CALLBACK_URL;
+}
+
 // Generate Daraja access token
 async function getAccessToken() {
     const credentials = Buffer.from(
@@ -64,11 +89,12 @@ app.get("/api/status", (req, res) => {
 app.post("/api/mpesa/stkpush", async (req, res) => {
     try {
         const { phoneNumber, amount, accountReference } = req.body;
+        const normalizedPhoneNumber = normalizePhoneNumber(phoneNumber);
 
-        if (!/^2547\d{8}$|^2541\d{8}$/.test(String(phoneNumber || ""))) {
+        if (!/^254[17]\d{8}$/.test(normalizedPhoneNumber)) {
             return res.status(400).json({
                 success: false,
-                message: "Enter a valid phone number in 2547XXXXXXXX format."
+                message: "Enter a valid Kenyan phone number, e.g. 0712345678."
             });
         }
 
@@ -84,8 +110,7 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
         if (
             !process.env.DARAJA_CONSUMER_KEY ||
             !process.env.DARAJA_CONSUMER_SECRET ||
-            !process.env.DARAJA_PASSKEY ||
-            !process.env.CALLBACK_URL
+            !process.env.DARAJA_PASSKEY
         ) {
             return res.status(500).json({
                 success: false,
@@ -95,6 +120,14 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
 
         const shortcode = process.env.DARAJA_SHORTCODE || "174379";
         const timestamp = getTimestamp();
+        const callbackUrl = getCallbackUrl(req);
+
+        if (!callbackUrl) {
+            return res.status(500).json({
+                success: false,
+                message: "M-Pesa callback URL is not configured."
+            });
+        }
 
         const password = Buffer.from(
             shortcode + process.env.DARAJA_PASSKEY + timestamp
@@ -110,10 +143,10 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
                 Timestamp: timestamp,
                 TransactionType: "CustomerPayBillOnline",
                 Amount: paymentAmount,
-                PartyA: phoneNumber,
+                PartyA: normalizedPhoneNumber,
                 PartyB: shortcode,
-                PhoneNumber: phoneNumber,
-                CallBackURL: process.env.CALLBACK_URL,
+                PhoneNumber: normalizedPhoneNumber,
+                CallBackURL: callbackUrl,
                 AccountReference: String(accountReference || "EVENTIFY").slice(0, 12),
                 TransactionDesc: "Event ticket payment"
             },
@@ -131,7 +164,7 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
             payments.set(checkoutId, {
                 status: "pending",
                 amount: paymentAmount,
-                phoneNumber,
+                phoneNumber: normalizedPhoneNumber,
                 createdAt: new Date().toISOString()
             });
         }

@@ -145,17 +145,17 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
         });
 
     } catch (error) {
-        console.error(
-            "STK Push error:",
-            error.response?.data || error.message
-        );
+    console.error("STK PUSH ERROR DETAILS:");
+    console.error("HTTP STATUS:", error.response?.status);
+    console.error("SAFARICOM RESPONSE:", JSON.stringify(error.response?.data, null, 2));
+    console.error("ERROR MESSAGE:", error.message);
 
-        res.status(500).json({
-            success: false,
-            message: "Unable to initiate M-Pesa payment.",
-            error: error.response?.data || error.message
-        });
-    }
+    res.status(error.response?.status || 500).json({
+        success: false,
+        message: "Unable to initiate M-Pesa payment.",
+        error: error.response?.data || error.message
+    });
+}
 });
 
 // Receive Safaricom payment callback

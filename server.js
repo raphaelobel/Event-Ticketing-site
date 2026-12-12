@@ -60,14 +60,31 @@ function getCallbackUrl(req) {
     return process.env.CALLBACK_URL;
 }
 
+function getDarajaBaseUrl() {
+    const environment = (process.env.DARAJA_ENVIRONMENT || "sandbox")
+        .toLowerCase();
+
+    if (environment === "sandbox") {
+        return "https://sandbox.safaricom.co.ke";
+    }
+
+    if (environment === "production") {
+        return "https://api.safaricom.co.ke";
+    }
+
+    throw new Error(
+        "DARAJA_ENVIRONMENT must be either sandbox or production."
+    );
+}
+
 // Generate Daraja access token
-async function getAccessToken() {
+async function getAccessToken(baseUrl) {
     const credentials = Buffer.from(
         `${process.env.DARAJA_CONSUMER_KEY}:${process.env.DARAJA_CONSUMER_SECRET}`
     ).toString("base64");
 
     const response = await axios.get(
-        "https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials",
+        `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
         {
             headers: {
                 Authorization: `Basic ${credentials}`
@@ -121,6 +138,7 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
         const shortcode = process.env.DARAJA_SHORTCODE || "174379";
         const timestamp = getTimestamp();
         const callbackUrl = getCallbackUrl(req);
+        const darajaBaseUrl = getDarajaBaseUrl();
 
         if (!callbackUrl) {
             return res.status(500).json({
@@ -133,10 +151,10 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
             shortcode + process.env.DARAJA_PASSKEY + timestamp
         ).toString("base64");
 
-        const accessToken = await getAccessToken();
+        const accessToken = await getAccessToken(darajaBaseUrl);
 
         const response = await axios.post(
-            "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest",
+            `${darajaBaseUrl}/mpesa/stkpush/v1/processrequest`,
             {
                 BusinessShortCode: shortcode,
                 Password: password,
@@ -160,14 +178,31 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
 
         const checkoutId = response.data.CheckoutRequestID;
 
-        if (checkoutId) {
-            payments.set(checkoutId, {
-                status: "pending",
-                amount: paymentAmount,
-                phoneNumber: normalizedPhoneNumber,
-                createdAt: new Date().toISOString()
+        if (
+            response.data.ResponseCode !== undefined &&
+            String(response.data.ResponseCode) !== "0"
+        ) {
+            return res.status(502).json({
+                success: false,
+                message: response.data.ResponseDescription ||
+                    "Safaricom rejected the M-Pesa payment request."
             });
         }
+
+        if (!checkoutId) {
+            return res.status(502).json({
+                success: false,
+                message: response.data.ResponseDescription ||
+                    "Safaricom did not return a payment reference."
+            });
+        }
+
+        payments.set(checkoutId, {
+            status: "pending",
+            amount: paymentAmount,
+            phoneNumber: normalizedPhoneNumber,
+            createdAt: new Date().toISOString()
+        });
 
         res.json({
             success: true,
@@ -183,9 +218,16 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
     console.error("SAFARICOM RESPONSE:", JSON.stringify(error.response?.data, null, 2));
     console.error("ERROR MESSAGE:", error.message);
 
+    const providerMessage =
+        error.response?.data?.errorMessage ||
+        error.response?.data?.ResponseDescription ||
+        error.response?.data?.message;
+
     res.status(error.response?.status || 500).json({
         success: false,
-        message: "Unable to initiate M-Pesa payment.",
+        message: typeof providerMessage === "string"
+            ? providerMessage
+            : error.message || "Unable to initiate M-Pesa payment.",
         error: error.response?.data || error.message
     });
 }

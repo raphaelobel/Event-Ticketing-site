@@ -15,6 +15,7 @@
             price: 1500,
             available: 200,
             image: "images/concert.jpg",
+            category: "Music",
             description: "Enjoy an unforgettable music experience."
         },
         {
@@ -25,6 +26,7 @@
             price: 2500,
             available: 150,
             image: "images/confrence.jpg",
+            category: "Conference",
             description: "Connect with business professionals."
         },
         {
@@ -35,6 +37,7 @@
             price: 1000,
             available: 300,
             image: "images/festival.jpg",
+            category: "Festival",
             description: "Celebrate culture and entertainment."
         },
         {
@@ -45,6 +48,7 @@
             price: 3500,
             available: 100,
             image: "images/gala.jpg",
+            category: "Food & Drink",
             description: "An elegant evening of dining."
         },
         {
@@ -55,6 +59,7 @@
             price: 1200,
             available: 100,
             image: "images/worshop.jpg",
+            category: "Technology",
             description: "Learn about modern technology."
         },
         {
@@ -65,6 +70,7 @@
             price: 500,
             available: 500,
             image: "images/sports.jpg",
+            category: "Sports",
             description: "Experience exciting football action."
         }
     ];
@@ -196,57 +202,191 @@
         const container = document.getElementById("events-container");
 
         if (!container) return;
-
         const events = getEvents();
+        const searchInput = document.getElementById("event-search");
+        const categoryFilter = document.getElementById("event-category-filter");
+        const dateFilter = document.getElementById("event-date-filter");
+        const params = new URLSearchParams(window.location.search);
 
-        container.innerHTML = events.map(event => `
-            <div class="event-card">
+        if (categoryFilter) {
+            const categories = [...new Set(events.map(event =>
+                event.category || "Other"
+            ))].sort();
 
-                <img
-                    src="${escapeHTML(getEventImage(event.image))}"
-                    alt="${escapeHTML(event.name)}"
-                    onerror="this.onerror=null;this.src='images/concert.jpg'"
-                >
+            categoryFilter.innerHTML =
+                '<option value="">All categories</option>' +
+                categories.map(category =>
+                    `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`
+                ).join("");
+        }
 
-                <div class="event-card-content">
+        if (searchInput) searchInput.value = params.get("search") || "";
+        if (categoryFilter) categoryFilter.value = params.get("category") || "";
 
-                    <h3>${escapeHTML(event.name)}</h3>
+        function renderFilteredEvents() {
+            const search = (searchInput?.value || "").trim().toLowerCase();
+            const category = categoryFilter?.value || "";
+            const dateOption = dateFilter?.value || "";
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
 
-                    <p>${escapeHTML(event.description || "")}</p>
+            const filtered = events.filter(event => {
+                const searchable = [
+                    event.name,
+                    event.venue,
+                    event.description,
+                    event.category
+                ].join(" ").toLowerCase();
+                const eventDate = new Date(event.date + "T00:00:00");
 
-                    <p>
-                        <strong>Date:</strong>
-                        ${formatDate(event.date)}
-                    </p>
+                if (search && !searchable.includes(search)) return false;
+                if (category && (event.category || "Other") !== category) return false;
+                if (dateOption === "month" &&
+                    (eventDate.getMonth() !== today.getMonth() ||
+                     eventDate.getFullYear() !== today.getFullYear())) return false;
+                if (dateOption === "upcoming" && eventDate < today) return false;
 
-                    <p>
-                        <strong>Venue:</strong>
-                        ${escapeHTML(event.venue)}
-                    </p>
+                return true;
+            });
 
-                    <p>
-                        <strong>Price:</strong>
-                        ${formatMoney(event.price)}
-                    </p>
-
-                    <p>
-                        <strong>Available:</strong>
-                        ${Number(event.available)}
-                    </p>
-
-                    <a
-                        href="booking.html?event=${encodeURIComponent(event.id)}"
-                        class="btn"
-                    >
-                        Book Tickets
-                    </a>
-
+            container.innerHTML = filtered.length ? filtered.map(event => `
+                <article class="event-card">
+                    <div class="event-image-wrap">
+                        <img
+                            src="${escapeHTML(getEventImage(event.image))}"
+                            alt="${escapeHTML(event.name)}"
+                            onerror="this.onerror=null;this.src='images/concert.jpg'"
+                        >
+                        <span class="event-category-badge">${escapeHTML(event.category || "Event")}</span>
+                    </div>
+                    <div class="event-content">
+                        <h3>${escapeHTML(event.name)}</h3>
+                        <p>${escapeHTML(event.description || "")}</p>
+                        <p><strong>Date:</strong> ${formatDate(event.date)}</p>
+                        <p><strong>Venue:</strong> ${escapeHTML(event.venue)}</p>
+                        <h4>${formatMoney(event.price)}</h4>
+                        <p class="availability-message">${Number(event.available)} tickets available</p>
+                        <a href="booking.html?event=${encodeURIComponent(event.id)}" class="btn"
+                           ${Number(event.available) <= 0 ? 'aria-disabled="true"' : ""}>
+                           ${Number(event.available) <= 0 ? "Sold Out" : "Book Tickets"}
+                        </a>
+                    </div>
+                </article>
+            `).join("") : `
+                <div class="empty-state">
+                    <h3>No events found</h3>
+                    <p>Try changing your search or filters.</p>
                 </div>
-            </div>
-        `).join("");
+            `;
+        }
+
+        [searchInput, categoryFilter, dateFilter].forEach(element => {
+            if (element) element.addEventListener(
+                element.tagName === "SELECT" ? "change" : "input",
+                renderFilteredEvents
+            );
+        });
+
+        renderFilteredEvents();
     }
 
     displayEvents();
+
+    // =========================================
+    // HOMEPAGE FEATURES
+    // =========================================
+
+    const featuredContainer =
+        document.getElementById("featured-events-container");
+
+    if (featuredContainer) {
+        const featuredEvents = getEvents()
+            .filter(event => Number(event.available) > 0)
+            .slice(0, 3);
+
+        featuredContainer.innerHTML = featuredEvents.map(event => `
+            <article class="event-card">
+                <div class="event-image-wrap">
+                    <img src="${escapeHTML(getEventImage(event.image))}"
+                         alt="${escapeHTML(event.name)}"
+                         onerror="this.onerror=null;this.src='images/concert.jpg'">
+                    <span class="event-category-badge">${escapeHTML(event.category || "Event")}</span>
+                </div>
+                <div class="event-content">
+                    <h3>${escapeHTML(event.name)}</h3>
+                    <p>${escapeHTML(event.description || "")}</p>
+                    <p><strong>Date:</strong> ${formatDate(event.date)}</p>
+                    <p><strong>Venue:</strong> ${escapeHTML(event.venue)}</p>
+                    <h4>${formatMoney(event.price)}</h4>
+                    <a href="booking.html?event=${encodeURIComponent(event.id)}" class="btn">
+                        Get Tickets
+                    </a>
+                </div>
+            </article>
+        `).join("");
+
+        const eventCount = document.getElementById("homepage-event-count");
+        if (eventCount) {
+            eventCount.textContent =
+                getEvents().filter(event => Number(event.available) > 0).length + "+";
+        }
+    }
+
+    const heroCountdown = document.getElementById("hero-countdown");
+
+    if (heroCountdown) {
+        let countdownDate = new Date("2027-01-20T18:00:00");
+
+        if (countdownDate <= new Date()) {
+            countdownDate = new Date();
+            countdownDate.setDate(countdownDate.getDate() + 30);
+        }
+
+        function updateHeroCountdown() {
+            const remaining = Math.max(0, countdownDate - new Date());
+            const days = Math.floor(remaining / 86400000);
+            const hours = Math.floor((remaining / 3600000) % 24);
+            const minutes = Math.floor((remaining / 60000) % 60);
+
+            const values = { days, hours, minutes };
+
+            Object.entries(values).forEach(([key, value]) => {
+                const element = heroCountdown.querySelector(`[data-count="${key}"]`);
+                if (element) element.textContent = String(value).padStart(2, "0");
+            });
+        }
+
+        updateHeroCountdown();
+        setInterval(updateHeroCountdown, 60000);
+    }
+
+    const newsletterForm = document.getElementById("newsletter-form");
+
+    if (newsletterForm) {
+        newsletterForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const emailInput = document.getElementById("newsletter-email");
+            const email = emailInput?.value.trim();
+
+            if (!email) return;
+
+            const subscribers = JSON.parse(
+                localStorage.getItem("eventifySubscribers") || "[]"
+            );
+
+            if (!subscribers.includes(email.toLowerCase())) {
+                subscribers.push(email.toLowerCase());
+                localStorage.setItem(
+                    "eventifySubscribers",
+                    JSON.stringify(subscribers)
+                );
+            }
+
+            newsletterForm.reset();
+            alert("Thanks! You are subscribed to Eventify updates.");
+        });
+    }
 
     // =========================================
     // BOOKING PAGE
@@ -828,9 +968,14 @@
             (total, booking) => total + Number(booking.total || 0),
             0
         );
+        const totalTickets = confirmedBookings.reduce(
+            (total, booking) => total + Number(booking.quantity || 0),
+            0
+        );
 
         const totalEvents = document.getElementById("total-events");
         const totalBookings = document.getElementById("total-bookings");
+        const totalTicketsElement = document.getElementById("total-tickets");
         const totalRevenueElement = document.getElementById("total-revenue");
 
         if (totalEvents) {
@@ -839,6 +984,10 @@
 
         if (totalBookings) {
             totalBookings.textContent = bookings.length;
+        }
+
+        if (totalTicketsElement) {
+            totalTicketsElement.textContent = totalTickets;
         }
 
         if (totalRevenueElement) {
@@ -851,7 +1000,9 @@
     // =========================================
 
     function displayAdminEvents() {
-        const container = document.getElementById("admin-events-list");
+        const container =
+            document.getElementById("admin-event-list") ||
+            document.getElementById("admin-events-list");
 
         if (!container) return;
 
@@ -863,6 +1014,7 @@
                 <td>${formatDate(event.date)}</td>
                 <td>${escapeHTML(event.venue)}</td>
                 <td>${formatMoney(event.price)}</td>
+                <td>${escapeHTML(event.category || "Other")}</td>
                 <td>${Number(event.available)}</td>
 
                 <td>
@@ -955,27 +1107,45 @@
     // =========================================
 
     const addEventForm = document.getElementById("add-event-form");
+    const adminEventForm = document.getElementById("admin-event-form");
+    const eventForm = addEventForm || adminEventForm;
 
-    if (addEventForm) {
-        addEventForm.addEventListener("submit", function (event) {
+    if (eventForm) {
+        eventForm.addEventListener("submit", function (event) {
             event.preventDefault();
 
-            const name =
-                document.getElementById("new-event-name").value.trim();
+            const nameField =
+                document.getElementById("new-event-name") ||
+                document.getElementById("admin-event-name");
+            const dateField =
+                document.getElementById("new-event-date") ||
+                document.getElementById("admin-event-date");
+            const venueField =
+                document.getElementById("new-event-venue") ||
+                document.getElementById("admin-event-venue");
+            const priceField =
+                document.getElementById("new-event-price") ||
+                document.getElementById("admin-event-price");
+            const availableField =
+                document.getElementById("new-event-available") ||
+                document.getElementById("admin-event-capacity");
+            const categoryField =
+                document.getElementById("admin-event-category");
+            const imageField =
+                document.getElementById("admin-event-image");
+            const descriptionField =
+                document.getElementById("admin-event-description");
 
-            const date =
-                document.getElementById("new-event-date").value;
-
-            const venue =
-                document.getElementById("new-event-venue").value.trim();
-
-            const price = Number(
-                document.getElementById("new-event-price").value
-            );
-
-            const available = Number(
-                document.getElementById("new-event-available").value
-            );
+            const name = nameField?.value.trim();
+            const date = dateField?.value;
+            const venue = venueField?.value.trim();
+            const price = Number(priceField?.value);
+            const available = Number(availableField?.value);
+            const category = categoryField?.value.trim() || "Other";
+            const image = imageField?.value.trim() || "images/concert.jpg";
+            const description =
+                descriptionField?.value.trim() ||
+                "Join us for this exciting event.";
 
             if (
                 !name ||
@@ -999,13 +1169,16 @@
                 venue: venue,
                 price: price,
                 available: available,
-                image: "images/concert.jpg",
-                description: "Join us for this exciting event."
+                image: image.startsWith("images/")
+                    ? image
+                    : "images/" + image,
+                category: category,
+                description: description
             });
 
             saveEvents(events);
 
-            addEventForm.reset();
+            eventForm.reset();
 
             displayAdminDashboard();
 
@@ -1018,7 +1191,9 @@
     // =========================================
 
     function displayAdminBookings() {
-        const container = document.getElementById("admin-bookings-list");
+        const container =
+            document.getElementById("admin-booking-list") ||
+            document.getElementById("admin-bookings-list");
 
         if (!container) return;
 

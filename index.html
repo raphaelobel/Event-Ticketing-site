@@ -14,6 +14,8 @@
     <nav>
         <a href="index.html">Home</a>
         <a href="events.html">Events</a>
+        <a href="#categories">Categories</a>
+        <a href="#newsletter">Newsletter</a>
         <a href="events.html" class="nav-button">Book Tickets</a>
     </nav>
 </header>
@@ -31,10 +33,98 @@
             and book your tickets with ease.
         </p>
 
-        <a href="events.html" class="btn">
-            Explore Events
-        </a>
+        <div class="hero-actions">
+            <a href="events.html" class="btn">
+                Explore Events
+            </a>
+            <a href="#featured-events" class="text-link">See what's trending <span aria-hidden="true">&rarr;</span></a>
+        </div>
+
+        <div class="hero-trust">
+            <div class="avatar-stack" aria-hidden="true">
+                <span>JM</span><span>AK</span><span>WN</span>
+            </div>
+            <p><strong>1,200+ event lovers</strong><br>joined this month</p>
+        </div>
     </div>
+
+    <div class="hero-spotlight" aria-label="Featured event highlight">
+        <span class="live-pulse"><i></i> Happening soon</span>
+        <div class="spotlight-card">
+            <span class="spotlight-label">Next experience</span>
+            <strong>Music Concert</strong>
+            <p>20 Jan 2027 · Nairobi</p>
+            <div id="hero-countdown" class="hero-countdown" aria-live="polite">
+                <div><strong data-count="days">00</strong><span>Days</span></div>
+                <div><strong data-count="hours">00</strong><span>Hrs</span></div>
+                <div><strong data-count="minutes">00</strong><span>Min</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="experience-ticker" aria-label="Eventify highlights">
+    <div class="ticker-track">
+        <span>Live concerts</span><i></i>
+        <span>Food &amp; culture</span><i></i>
+        <span>Business networking</span><i></i>
+        <span>Sports &amp; tournaments</span><i></i>
+        <span>Secure M-Pesa booking</span><i></i>
+        <span>Live concerts</span><i></i>
+        <span>Food &amp; culture</span><i></i>
+        <span>Business networking</span>
+    </div>
+</div>
+
+<section class="quick-search" aria-label="Event search">
+    <form action="events.html" class="quick-search-form">
+        <div>
+            <label for="quick-event-search">What are you looking for?</label>
+            <input id="quick-event-search" name="search" type="search" placeholder="Concert, conference, festival...">
+        </div>
+        <div>
+            <label for="quick-event-category">Category</label>
+            <select id="quick-event-category" name="category">
+                <option value="">All categories</option>
+                <option value="Music">Music</option>
+                <option value="Conference">Conference</option>
+                <option value="Festival">Festival</option>
+                <option value="Food &amp; Drink">Food &amp; Drink</option>
+                <option value="Technology">Technology</option>
+                <option value="Sports">Sports</option>
+            </select>
+        </div>
+        <button type="submit" class="btn">Search Events</button>
+    </form>
+</section>
+
+<section class="section" id="featured-events">
+    <div class="section-heading">
+        <span class="eyebrow">DON'T MISS OUT</span>
+        <h2>Featured Events</h2>
+        <p>Popular experiences happening near you.</p>
+    </div>
+    <div id="featured-events-container" class="event-grid"></div>
+</section>
+
+<section class="section category-section" id="categories">
+    <div class="section-heading">
+        <span class="eyebrow">EXPLORE BY CATEGORY</span>
+        <h2>Find Your Kind of Experience</h2>
+    </div>
+    <div class="category-grid">
+        <a class="category-card" href="events.html?category=Music"><span>&#9835;</span><strong>Music</strong><small>Concerts & live shows</small></a>
+        <a class="category-card" href="events.html?category=Conference"><span>&#9670;</span><strong>Business</strong><small>Conferences & seminars</small></a>
+        <a class="category-card" href="events.html?category=Festival"><span>&#10022;</span><strong>Festivals</strong><small>Culture & celebrations</small></a>
+        <a class="category-card" href="events.html?category=Technology"><span>&#9881;</span><strong>Technology</strong><small>Workshops & innovation</small></a>
+        <a class="category-card" href="events.html?category=Sports"><span>&#9917;</span><strong>Sports</strong><small>Tournaments & matches</small></a>
+    </div>
+</section>
+
+<section class="stats-section">
+    <div><strong id="homepage-event-count">0+</strong><span>Upcoming events</span></div>
+    <div><strong>6</strong><span>Event categories</span></div>
+    <div><strong>Secure</strong><span>M-Pesa checkout</span></div>
 </section>
 
 <section class="section">
@@ -64,6 +154,19 @@
     </div>
 </section>
 
+<section class="newsletter-section" id="newsletter">
+    <div>
+        <span class="eyebrow">STAY IN THE LOOP</span>
+        <h2>Get event updates first</h2>
+        <p>Join our list for new events, early access and exclusive offers.</p>
+    </div>
+    <form id="newsletter-form" class="newsletter-form">
+        <label class="sr-only" for="newsletter-email">Email address</label>
+        <input id="newsletter-email" type="email" placeholder="Your email address" required>
+        <button type="submit" class="btn">Subscribe</button>
+    </form>
+</section>
+
 <section class="cta-section">
     <h2>Your Next Experience Awaits</h2>
     <p>Explore upcoming events and reserve your place.</p>
@@ -74,5 +177,6 @@
     <p>&copy; 2026 Eventify. All Rights Reserved.</p>
 </footer>
 
+<script src="script.js"></script>
 </body>
 </html>
